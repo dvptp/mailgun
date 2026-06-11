@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_mailgun_events"
+              name="Mailgun Events"
+              parent="mass_mailing.mass_mailing_menu_root"
+              action="action_mailgun_event"
+              sequence="90"/>
+</odoo>

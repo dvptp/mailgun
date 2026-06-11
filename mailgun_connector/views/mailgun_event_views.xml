@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mailgun_event_tree" model="ir.ui.view">
+        <field name="name">mailgun.event.tree</field>
+        <field name="model">mailgun.event</field>
+        <field name="arch" type="xml">
+            <tree string="Mailgun Events" default_order="event_timestamp desc">
+                <field name="event_timestamp"/>
+                <field name="recipient"/>
+                <field name="event_type"/>
+                <field name="severity"/>
+                <field name="action_taken"/>
+                <field name="mailing_id" optional="show"/>
+                <field name="reason" optional="hide"/>
+                <field name="message_id" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_mailgun_event_form" model="ir.ui.view">
+        <field name="name">mailgun.event.form</field>
+        <field name="model">mailgun.event</field>
+        <field name="arch" type="xml">
+            <form string="Mailgun Event" create="false" edit="false">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="recipient"/>
+                            <field name="event_type"/>
+                            <field name="severity"/>
+                            <field name="action_taken"/>
+                            <field name="event_timestamp"/>
+                        </group>
+                        <group>
+                            <field name="mailing_id"/>
+                            <field name="trace_id"/>
+                            <field name="partner_id"/>
+                            <field name="failure_code"/>
+                            <field name="mailgun_id"/>
+                        </group>
+                    </group>
+                    <group string="Reason">
+                        <field name="reason" nolabel="1"/>
+                    </group>
+                    <group string="Raw Payload">
+                        <field name="raw_payload" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mailgun_event_search" model="ir.ui.view">
+        <field name="name">mailgun.event.search</field>
+        <field name="model">mailgun.event</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="recipient"/>
+                <field name="message_id"/>
+                <field name="mailing_id"/>
+                <filter name="failures" string="Failures"
+                        domain="[('event_type','=','failed')]"/>
+                <filter name="complaints" string="Complaints"
+                        domain="[('event_type','=','complained')]"/>
+                <filter name="unsubscribes" string="Unsubscribes"
+                        domain="[('event_type','=','unsubscribed')]"/>
+                <separator/>
+                <filter name="blacklisted" string="Blacklisted"
+                        domain="[('action_taken','=','blacklisted')]"/>
+                <group expand="0" string="Group By">
+                    <filter name="grp_event" string="Event"
+                            context="{'group_by':'event_type'}"/>
+                    <filter name="grp_action" string="Action"
+                            context="{'group_by':'action_taken'}"/>
+                    <filter name="grp_mailing" string="Mailing"
+                            context="{'group_by':'mailing_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mailgun_event" model="ir.actions.act_window">
+        <field name="name">Mailgun Events</field>
+        <field name="res_model">mailgun.event</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_mailgun_event_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No Mailgun events yet</p>
+            <p>Once the webhook is wired in Mailgun, delivery events (bounces,
+               complaints, unsubscribes, opens…) will appear here.</p>
+        </field>
+    </record>
+</odoo>

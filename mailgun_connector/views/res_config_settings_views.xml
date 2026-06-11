@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_mailgun" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.mailgun</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app string="Mailgun Connector" name="mailgun_connector">
+                    <block title="Mailgun Credentials"
+                           help="From your Mailgun dashboard. The signing key verifies incoming webhooks; the API key is only used for the suppression backfill.">
+                        <setting string="Webhook Signing Key">
+                            <field name="mailgun_webhook_signing_key" password="True"/>
+                        </setting>
+                        <setting string="Private API Key">
+                            <field name="mailgun_api_key" password="True"/>
+                        </setting>
+                        <setting string="Sending Domain">
+                            <field name="mailgun_domain" placeholder="mg.example.com"/>
+                        </setting>
+                        <setting string="API Base URL" help="US or EU region endpoint.">
+                            <field name="mailgun_api_base"/>
+                        </setting>
+                    </block>
+                    <block title="Webhook Endpoint"
+                           help="Add this URL in Mailgun → Webhooks for the events: permanent_fail, temporary_fail, complained, unsubscribed (optionally delivered / opened / clicked).">
+                        <setting string="Your Webhook URL">
+                            <field name="mailgun_webhook_url" readonly="1"/>
+                        </setting>
+                    </block>
+                    <block title="Suppression Behavior"
+                           help="What to do when Mailgun reports a dead or unhappy recipient.">
+                        <setting help="Add hard-bounced addresses to the mailing blacklist.">
+                            <field name="mailgun_blacklist_on_bounce"/>
+                        </setting>
+                        <setting help="Add spam-complaint addresses to the mailing blacklist.">
+                            <field name="mailgun_blacklist_on_complaint"/>
+                        </setting>
+                        <setting help="Add unsubscribed addresses to the mailing blacklist.">
+                            <field name="mailgun_blacklist_on_unsubscribe"/>
+                        </setting>
+                        <setting string="Backfill"
+                                 help="Pull Mailgun's existing suppression lists now (needs API key + domain).">
+                            <button name="action_mailgun_sync_suppressions" type="object"
+                                    string="Sync suppressions now" class="btn-primary"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>
