@@ -25,7 +25,7 @@ REPLAY_TOLERANCE = 900  # seconds
 class MailgunWebhook(http.Controller):
 
     @http.route('/mailgun/webhook', type='http', auth='public',
-                methods=['POST'], csrf=False, cors='*')
+                methods=['POST'], csrf=False, save_session=False)
     def mailgun_webhook(self, **kw):
         raw = request.httprequest.get_data()
         try:

@@ -10,8 +10,10 @@ import logging
 from datetime import datetime
 
 import requests
+from psycopg2 import IntegrityError
 
 from odoo import api, fields, models
+from odoo.tools import email_normalize
 
 _logger = logging.getLogger(__name__)
 
@@ -80,18 +82,22 @@ class MailgunEvent(models.Model):
     # ------------------------------------------------------------------
     @api.model
     def _match_trace(self, message_id, recipient):
+        """Return (trace, matched_by_message_id). The bool gates per-campaign
+        status writes: a recipient-only fallback match must NOT mutate a trace's
+        bounce status (it could be an unrelated recent campaign)."""
         Trace = self.env['mailing.trace']
         if message_id:
             mid = message_id.strip()
-            candidates = {mid, mid.lstrip('<').rstrip('>'), '<%s>' % mid.lstrip('<').rstrip('>')}
+            bare = mid.lstrip('<').rstrip('>')
+            candidates = {mid, bare, '<%s>' % bare}
             trace = Trace.search([('message_id', 'in', list(candidates))], limit=1)
             if trace:
-                return trace
+                return trace, True
         # Fall back to the most recent trace for this recipient only when we have
-        # no Message-Id to key on (loose, but better than orphaning the event).
+        # no Message-Id (a loose link for visibility; never authoritative).
         if recipient and not message_id:
-            return Trace.search([('email', '=ilike', recipient)], order='id desc', limit=1)
-        return Trace
+            return Trace.search([('email', '=ilike', recipient)], order='id desc', limit=1), False
+        return Trace, False
 
     @api.model
     def _match_partner(self, recipient):
@@ -113,9 +119,13 @@ class MailgunEvent(models.Model):
         mg_id = event_data.get('id') or event_data.get('mailgun_id')
         if not mg_id:
             # Synthesize a stable id so retries / backfills remain idempotent.
-            mg_id = 'evt:%s:%s:%s' % (event_data.get('event'),
-                                      event_data.get('recipient'),
-                                      event_data.get('timestamp'))
+            parts = (event_data.get('event'), event_data.get('recipient'),
+                     event_data.get('timestamp'))
+            if not any(parts):
+                _logger.warning('Mailgun event with no id and no identifying fields; '
+                                'skipping to avoid an all-None idempotency collision.')
+                return self.browse()
+            mg_id = 'evt:%s:%s:%s' % parts
         existing = self.search([('mailgun_id', '=', mg_id)], limit=1)
         if existing:
             return existing
@@ -137,10 +147,10 @@ class MailgunEvent(models.Model):
             except (TypeError, ValueError, OverflowError, OSError):
                 event_dt = False
 
-        trace = self._match_trace(message_id, recipient)
+        trace, trace_exact = self._match_trace(message_id, recipient)
         partner = self._match_partner(recipient)
 
-        record = self.create({
+        vals = {
             'mailgun_id': mg_id,
             'event_type': event_type,
             'severity': severity,
@@ -154,11 +164,36 @@ class MailgunEvent(models.Model):
             'mailing_id': trace.mass_mailing_id.id if (trace and trace.mass_mailing_id) else False,
             'partner_id': partner.id if partner else False,
             'action_taken': 'none',
-        })
-        record._apply_side_effects(trace, partner)
+        }
+        try:
+            with self.env.cr.savepoint():
+                record = self.create(vals)
+                record.flush_recordset()
+        except IntegrityError:
+            # A concurrent webhook retry inserted the same event between our
+            # search and create. Return the winner; it owns the side effects.
+            existing = self.search([('mailgun_id', '=', mg_id)], limit=1)
+            if existing:
+                return existing
+            raise
+        record._apply_side_effects(trace, partner, trace_exact)
         return record
 
-    def _apply_side_effects(self, trace, partner):
+    def _maybe_blacklist(self, toggle_key):
+        """Blacklist the normalized recipient if the toggle is on. Returns True if
+        added. Normalizing guards mail.blacklist._add against junk addresses from
+        forged-but-signed payloads or messy suppression lists."""
+        email = email_normalize(self.recipient or '')
+        if email and self._toggle(toggle_key):
+            self.env['mail.blacklist'].sudo()._add(email)
+            return True
+        return False
+
+    def _bounce_partner(self, partner):
+        if partner:
+            partner.sudo().message_bounce = partner.message_bounce + 1
+
+    def _apply_side_effects(self, trace, partner, trace_exact=False):
         self.ensure_one()
         event_type = self.event_type or ''
         is_bounce = event_type in BOUNCE_EVENTS
@@ -167,45 +202,36 @@ class MailgunEvent(models.Model):
         is_complaint = event_type in COMPLAINT_EVENTS
         is_unsub = event_type in UNSUB_EVENTS
 
+        # Per-campaign status writes only when the trace was matched by Message-Id;
+        # a recipient-only fallback could point at an unrelated recent campaign.
+        write_trace = bool(trace and trace_exact)
         action = 'none'
 
         if is_soft_bounce:
-            # Count it, never blacklist on a transient failure.
-            if partner:
-                partner.sudo().message_bounce = partner.message_bounce + 1
+            self._bounce_partner(partner)            # count, never blacklist
             action = 'bounced'
 
         elif is_perm_bounce:
-            if trace:
+            if write_trace:
                 trace.sudo().write({
                     'trace_status': 'bounce',
                     'failure_type': 'mail_bounce',
                     'failure_reason': self.reason or 'Mailgun permanent failure',
                 })
-            if partner:
-                partner.sudo().message_bounce = partner.message_bounce + 1
-            action = 'bounced'
-            if self.recipient and self._toggle('blacklist_on_bounce'):
-                self.env['mail.blacklist'].sudo()._add(self.recipient)
-                action = 'blacklisted'
+            self._bounce_partner(partner)
+            action = 'blacklisted' if self._maybe_blacklist('blacklist_on_bounce') else 'bounced'
 
         elif is_complaint:
-            if trace:
+            if write_trace:
                 trace.sudo().write({
                     'trace_status': 'bounce',
                     'failure_type': 'mail_optout',
                     'failure_reason': self.reason or 'Spam complaint',
                 })
-            action = 'opt_out'
-            if self.recipient and self._toggle('blacklist_on_complaint'):
-                self.env['mail.blacklist'].sudo()._add(self.recipient)
-                action = 'blacklisted'
+            action = 'blacklisted' if self._maybe_blacklist('blacklist_on_complaint') else 'opt_out'
 
         elif is_unsub:
-            action = 'opt_out'
-            if self.recipient and self._toggle('blacklist_on_unsubscribe'):
-                self.env['mail.blacklist'].sudo()._add(self.recipient)
-                action = 'blacklisted'
+            action = 'blacklisted' if self._maybe_blacklist('blacklist_on_unsubscribe') else 'opt_out'
 
         if action != 'none':
             self.action_taken = action
@@ -243,14 +269,21 @@ class MailgunEvent(models.Model):
                     addr = (it.get('address') or '').strip().lower()
                     if not addr:
                         continue
-                    self._process_event({
-                        'id': 'suppression:%s:%s' % (path, addr),
-                        'event': event_type,
-                        'severity': severity,
-                        'recipient': addr,
-                        'reason': it.get('error') or it.get('reason') or 'Mailgun suppression list',
-                    })
-                    total += 1
+                    syn_id = 'suppression:%s:%s' % (path, addr)
+                    try:
+                        is_new = not self.search_count([('mailgun_id', '=', syn_id)])
+                        self._process_event({
+                            'id': syn_id,
+                            'event': event_type,
+                            'severity': severity,
+                            'recipient': addr,
+                            'reason': it.get('error') or it.get('reason')
+                            or 'Mailgun suppression list',
+                        })
+                        if is_new:
+                            total += 1
+                    except Exception as e:  # noqa: BLE001 — one bad row must not abort the sync
+                        _logger.warning('Mailgun suppression row failed (%s): %s', addr, e)
                 paging = data.get('paging') or {}
                 nxt = paging.get('next')
                 url = nxt if (nxt and items) else None
