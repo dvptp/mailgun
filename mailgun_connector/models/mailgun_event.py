@@ -59,10 +59,10 @@ class MailgunEvent(models.Model):
         ('opt_out', 'Opted out'),
     ], default='none', index=True)
 
-    _sql_constraints = [
-        ('mailgun_id_uniq', 'unique(mailgun_id)',
-         'This Mailgun event has already been recorded.'),
-    ]
+    _mailgun_id_uniq = models.Constraint(
+        'unique(mailgun_id)',
+        'This Mailgun event has already been recorded.',
+    )
 
     # ------------------------------------------------------------------
     # Config helpers

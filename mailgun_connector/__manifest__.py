@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Mailgun Connector — Bounce, Complaint & Event Tracking',
-    'version': '17.0.1.0.0',
+    'version': '19.0.1.0.0',
     'summary': 'Real-time Mailgun webhooks + suppression backfill: sync bounces, '
                'complaints and unsubscribes into the Odoo blacklist and mailing stats.',
     'description': """

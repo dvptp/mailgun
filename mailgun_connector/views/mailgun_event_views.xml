@@ -4,7 +4,7 @@
         <field name="name">mailgun.event.tree</field>
         <field name="model">mailgun.event</field>
         <field name="arch" type="xml">
-            <tree string="Mailgun Events" default_order="event_timestamp desc">
+            <list string="Mailgun Events" default_order="event_timestamp desc">
                 <field name="event_timestamp"/>
                 <field name="recipient"/>
                 <field name="event_type"/>
@@ -13,7 +13,7 @@
                 <field name="mailing_id" optional="show"/>
                 <field name="reason" optional="hide"/>
                 <field name="message_id" optional="hide"/>
-            </tree>
+            </list>
         </field>
     </record>
 
@@ -67,7 +67,7 @@
                 <separator/>
                 <filter name="blacklisted" string="Blacklisted"
                         domain="[('action_taken','=','blacklisted')]"/>
-                <group expand="0" string="Group By">
+                <group>
                     <filter name="grp_event" string="Event"
                             context="{'group_by':'event_type'}"/>
                     <filter name="grp_action" string="Action"
@@ -82,7 +82,7 @@
     <record id="action_mailgun_event" model="ir.actions.act_window">
         <field name="name">Mailgun Events</field>
         <field name="res_model">mailgun.event</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="view_mailgun_event_search"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No Mailgun events yet</p>
