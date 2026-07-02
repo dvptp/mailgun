@@ -20,6 +20,22 @@
     </ul>
   </div>
   <div class="oe_row oe_spaced">
-    <p>Configure under <b>Settings → Mailgun Connector</b>. Odoo 17.0 · A Davenport Pacific product · support@dvptp.com</p>
+    <h3 class="oe_slogan">How it works</h3>
+    <ol>
+      <li><b>Point Mailgun at Odoo.</b> Add the <code>/mailgun/webhook</code> URL and your
+        signing key in <b>Settings → Mailgun Connector</b>.</li>
+      <li><b>Events flow back in real time.</b> Every bounce, complaint and unsubscribe is
+        verified (HMAC), logged, and applied to the right mailing trace and contact.</li>
+      <li><b>Backfill the past.</b> One click (or the nightly cron) pulls Mailgun's existing
+        suppression lists so historical dead addresses stop getting mailed.</li>
+    </ol>
+  </div>
+  <!-- Screenshots: drop 2-3 PNGs here (Settings page, event log, a mailing with real bounce
+       counts) before submit — capture from a running instance. Referenced like:
+       <div class="oe_row oe_spaced"><img class="oe_picture" src="screenshot_events.png"/></div> -->
+  <div class="oe_row oe_spaced">
+    <p>Configure under <b>Settings → Mailgun Connector</b>. Odoo 17.0 &amp; 19.0 ·
+      A <a href="https://practicalbusinessmachines.com">Practical Business Machines</a>
+      product by Davenport Pacific · support@dvptp.com</p>
   </div>
 </section>

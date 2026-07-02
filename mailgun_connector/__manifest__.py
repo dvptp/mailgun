@@ -33,10 +33,13 @@ Configure under Settings → Mailgun Connector.
 A Davenport Pacific product.
 """,
     'author': 'Davenport Pacific',
-    'website': 'https://dvptp.com',
+    'website': 'https://practicalbusinessmachines.com',
     'support': 'support@dvptp.com',
     'category': 'Marketing/Email Marketing',
     'license': 'OPL-1',
+    'price': 149.00,
+    'currency': 'USD',
+    'images': ['static/description/icon.png'],
     'depends': ['mass_mailing'],
     'data': [
         'security/ir.model.access.csv',
