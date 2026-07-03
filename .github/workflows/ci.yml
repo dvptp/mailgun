@@ -1,0 +1,62 @@
+# Reusable Odoo 19 CI for the PBM module repos — the "no CI anywhere" fix (Track 1).
+# Copy to each repo as `.github/workflows/ci.yml`; change MODULES + PIP per repo.
+# Closes the systemic gap: every "green on 19" stays green on merge.
+#
+# ⚠️ FIRST-RUN: the addons-path + deps below match the Debian-packaged odoo:19.0
+# image; confirm on the first Actions run per repo (the one thing that needs a live
+# run — can't be validated offline). For account-touching modules (ronin, us_sales_tax,
+# bosun_accounting) uncomment the generic_coa pre-load step.
+name: CI (Odoo 19)
+
+on:
+  push:
+  pull_request:
+
+env:
+  MODULES: mailgun_connector      # comma-separated module list — CHANGE PER REPO
+  PIP: requests                   # extra python deps — CHANGE PER REPO (or "")
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container:
+      image: odoo:19.0
+      options: --user root
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: odoo
+          POSTGRES_PASSWORD: odoo
+          POSTGRES_DB: postgres
+        options: >-
+          --health-cmd "pg_isready -U odoo"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          path: extra-addons/repo
+
+      - name: Install extra python deps
+        run: '[ -n "${{ env.PIP }}" ] && pip install --break-system-packages ${{ env.PIP }} || true'
+
+      # For account-touching modules, a fresh 19 DB needs a Chart of Accounts first:
+      # - name: Load CoA
+      #   run: |
+      #     odoo shell -d ci_test --db_host db --db_user odoo --db_password odoo \
+      #       --addons-path=/usr/lib/python3/dist-packages/odoo/addons \
+      #       <<< "env['account.chart.template'].try_loading('generic_coa', env.company); env.cr.commit()"
+
+      - name: Run tests on Odoo 19
+        run: |
+          set -eo pipefail
+          odoo -d ci_test --db_host db --db_user odoo --db_password odoo \
+            --addons-path="/usr/lib/python3/dist-packages/odoo/addons,$GITHUB_WORKSPACE/extra-addons/repo" \
+            -i "${MODULES}" --test-enable --test-tags "/${MODULES}" \
+            --stop-after-init --no-http --log-level=test 2>&1 | tee /tmp/odoo.log
+          # odoo exits 0 even on test failures on some versions → grep the log
+          if grep -E "( ERROR | FAILED |Traceback)" /tmp/odoo.log; then
+            echo "::error::module tests failed on Odoo 19"; exit 1
+          fi
+          echo "✓ ${MODULES} green on Odoo 19"
