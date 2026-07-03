@@ -1,41 +1,219 @@
 <section class="oe_container">
   <div class="oe_row oe_spaced">
     <h2 class="oe_slogan">Mailgun Connector</h2>
-    <h3 class="oe_slogan">Real bounce numbers. Cleaner lists. Better deliverability.</h3>
-    <p class="oe_mt32">
-      Odoo never learns what Mailgun knows. Bounces, spam complaints and
-      unsubscribes are processed by Mailgun but never flow back, so every mailing
-      shows <b>bounced = 0</b>, dead addresses get re-mailed forever, and your
-      sending reputation quietly erodes. Mailgun Connector closes the loop.
+    <h3 class="oe_slogan">Bounce, Complaint &amp; Event Tracking for Odoo Email Marketing</h3>
+    <h4 class="oe_slogan" style="color:#875A7B;">Real bounce numbers. Cleaner lists. Better deliverability.</h4>
+    <p class="oe_mt32" style="max-width:820px;margin-left:auto;margin-right:auto;text-align:center;">
+      Out of the box, Odoo never learns what Mailgun already knows. Hard bounces, spam
+      complaints and unsubscribes are processed by Mailgun but never flow back &mdash; so every
+      mailing shows <b>bounced&nbsp;=&nbsp;0</b>, dead addresses get re-mailed forever, and the
+      sending reputation of your domain quietly erodes. <b>Mailgun Connector closes the loop.</b>
     </p>
   </div>
+</section>
+
+<section class="oe_container oe_dark">
   <div class="oe_row oe_spaced">
-    <ul>
-      <li><b>Real-time webhook</b> with HMAC signature verification &amp; replay protection.</li>
-      <li><b>Hard bounces / complaints / unsubscribes</b> → trace marked bounced, contact blacklisted.</li>
-      <li><b>Soft bounces</b> counted but never blacklisted.</li>
-      <li><b>Full event log</b> for audit — opens are logged, not double-counted against Odoo's pixel.</li>
-      <li><b>Suppression backfill</b> pulls Mailgun's existing lists via the API.</li>
-      <li>Per-event blacklist toggles, US &amp; EU regions, idempotent &amp; safe to retry.</li>
-    </ul>
+    <h3 class="oe_slogan">The gap it fills</h3>
+    <div class="oe_span6">
+      <h4 class="oe_mt32">Without the connector</h4>
+      <ul>
+        <li>Every mailing reports <b>0 bounces</b>, whatever Mailgun actually saw.</li>
+        <li>Hard-bounced and complained addresses stay on your lists and get mailed again.</li>
+        <li>Repeated sends to dead mailboxes drag down your domain reputation.</li>
+        <li>Historical suppression data sits in Mailgun, invisible to Odoo.</li>
+      </ul>
+    </div>
+    <div class="oe_span6">
+      <h4 class="oe_mt32">With the connector</h4>
+      <ul>
+        <li>Bounce, complaint and unsubscribe counts on each mailing are <b>real</b>.</li>
+        <li>Dead and unhappy recipients land on the Odoo <b>blacklist</b> automatically.</li>
+        <li>You stop mailing addresses that hurt deliverability.</li>
+        <li>A one-click backfill pulls Mailgun's <b>existing</b> suppression lists into Odoo.</li>
+      </ul>
+    </div>
   </div>
+</section>
+
+<section class="oe_container">
   <div class="oe_row oe_spaced">
     <h3 class="oe_slogan">How it works</h3>
-    <ol>
-      <li><b>Point Mailgun at Odoo.</b> Add the <code>/mailgun/webhook</code> URL and your
-        signing key in <b>Settings → Mailgun Connector</b>.</li>
-      <li><b>Events flow back in real time.</b> Every bounce, complaint and unsubscribe is
-        verified (HMAC), logged, and applied to the right mailing trace and contact.</li>
-      <li><b>Backfill the past.</b> One click (or the nightly cron) pulls Mailgun's existing
-        suppression lists so historical dead addresses stop getting mailed.</li>
-    </ol>
+    <div class="oe_span4">
+      <h4 class="oe_mt32">1. Point Mailgun at Odoo</h4>
+      <p>Paste your <b>signing key</b> and copy the ready-made <code>/mailgun/webhook</code> URL
+        from <b>Settings &rarr; Mailgun Connector</b> into <b>Mailgun &rarr; Webhooks</b>. No code,
+        no proxy, no middleware.</p>
+    </div>
+    <div class="oe_span4">
+      <h4 class="oe_mt32">2. Events flow back in real time</h4>
+      <p>Every bounce, complaint and unsubscribe is <b>HMAC-verified</b>, logged, and applied to
+        the right mailing trace and contact &mdash; the moment Mailgun reports it.</p>
+    </div>
+    <div class="oe_span4">
+      <h4 class="oe_mt32">3. Backfill the past</h4>
+      <p>One click (or the optional nightly job) pulls Mailgun's existing bounce, complaint and
+        unsubscribe lists via the API, so <b>historical</b> dead addresses stop getting mailed.</p>
+    </div>
   </div>
-  <!-- Screenshots: drop 2-3 PNGs here (Settings page, event log, a mailing with real bounce
-       counts) before submit — capture from a running instance. Referenced like:
-       <div class="oe_row oe_spaced"><img class="oe_picture" src="screenshot_events.png"/></div> -->
+
+  <!-- SCREENSHOT: Settings → Mailgun Connector config page (credentials, webhook URL, suppression toggles) -->
+  <!-- <div class="oe_row oe_spaced"><img class="oe_picture oe_screenshot" src="screenshot_settings.png" alt="Mailgun Connector settings page"/></div> -->
+</section>
+
+<section class="oe_container oe_dark">
   <div class="oe_row oe_spaced">
-    <p>Configure under <b>Settings → Mailgun Connector</b>. Odoo 17.0 &amp; 19.0 ·
-      A <a href="https://practicalbusinessmachines.com">Practical Business Machines</a>
-      product by Davenport Pacific · support@dvptp.com</p>
+    <h3 class="oe_slogan">What happens to each Mailgun event</h3>
+    <p class="oe_mt32" style="max-width:820px;margin-left:auto;margin-right:auto;text-align:center;">
+      Only deliverability events mutate Odoo state. Everything else is recorded for audit but
+      never touches your stats &mdash; so opens are logged, not double-counted against Odoo's own
+      tracking pixel.
+    </p>
+    <table style="width:100%;max-width:900px;margin:24px auto;border-collapse:collapse;">
+      <thead>
+        <tr style="border-bottom:2px solid #875A7B;text-align:left;">
+          <th style="padding:8px;">Mailgun event</th>
+          <th style="padding:8px;">Effect in Odoo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid #ddd;">
+          <td style="padding:8px;"><code>failed</code> (permanent)</td>
+          <td style="padding:8px;">Mailing trace marked <b>bounced</b>, contact's bounce counter +1, address <b>blacklisted</b>.</td>
+        </tr>
+        <tr style="border-bottom:1px solid #ddd;">
+          <td style="padding:8px;"><code>failed</code> (temporary / soft)</td>
+          <td style="padding:8px;">Bounce <b>counted</b>, but the address is <b>never</b> blacklisted &mdash; a full mailbox is not a dead one.</td>
+        </tr>
+        <tr style="border-bottom:1px solid #ddd;">
+          <td style="padding:8px;"><code>complained</code> (spam)</td>
+          <td style="padding:8px;">Trace marked bounced (opt-out), address <b>blacklisted</b>.</td>
+        </tr>
+        <tr style="border-bottom:1px solid #ddd;">
+          <td style="padding:8px;"><code>unsubscribed</code></td>
+          <td style="padding:8px;">Address <b>blacklisted</b>.</td>
+        </tr>
+        <tr>
+          <td style="padding:8px;"><code>delivered</code> / <code>opened</code> / <code>clicked</code> / &hellip;</td>
+          <td style="padding:8px;">Recorded in the <b>Mailgun Events</b> log only &mdash; no state change.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p style="max-width:820px;margin:0 auto;text-align:center;font-style:italic;">
+      Per-campaign status is only written when the event is matched to a mailing by
+      <b>Message-Id</b>. A looser recipient-only match is kept for visibility but never rewrites
+      an unrelated campaign's bounce status.
+    </p>
+  </div>
+</section>
+
+<section class="oe_container">
+  <div class="oe_row oe_spaced">
+    <h3 class="oe_slogan">Features</h3>
+    <div class="oe_span6">
+      <ul>
+        <li><b>Real-time webhook</b> at <code>/mailgun/webhook</code> &mdash; bounces, complaints and
+          unsubscribes applied the instant Mailgun reports them.</li>
+        <li><b>HMAC-SHA256 signature verification</b> on every call, with a 15-minute
+          <b>replay guard</b>. Unsigned or forged calls are rejected.</li>
+        <li><b>Idempotent by Mailgun event id.</b> At-least-once webhook retries and repeated
+          backfills never double-apply a side effect.</li>
+        <li><b>Automatic blacklisting</b> of hard bounces, spam complaints and unsubscribes &mdash;
+          each independently toggleable.</li>
+      </ul>
+    </div>
+    <div class="oe_span6">
+      <ul>
+        <li><b>Soft bounces counted, never blacklisted</b> &mdash; temporary failures don't cost you
+          a good contact.</li>
+        <li><b>Full audit log</b> (Mailgun Events) of every delivery event, with filters for
+          failures, complaints, unsubscribes and blacklisted actions, plus the raw payload.</li>
+        <li><b>Suppression backfill</b> &mdash; one-click button and an optional nightly job pull
+          Mailgun's existing lists via the API.</li>
+        <li><b>US &amp; EU regions</b>, safe recipient normalization, and concurrency-safe ingestion.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- SCREENSHOT: Mailgun Events log — list view with Failures / Complaints / Unsubscribes / Blacklisted filters and grouping -->
+  <!-- <div class="oe_row oe_spaced"><img class="oe_picture oe_screenshot" src="screenshot_events.png" alt="Mailgun Events log"/></div> -->
+</section>
+
+<section class="oe_container oe_dark">
+  <div class="oe_row oe_spaced">
+    <h3 class="oe_slogan">Real numbers on every mailing</h3>
+    <p class="oe_mt32" style="max-width:820px;margin-left:auto;margin-right:auto;text-align:center;">
+      Because permanent failures write straight back to the mailing trace, the Email Marketing
+      dashboard finally shows the truth: real bounce counts per campaign, a blacklist that keeps
+      itself clean, and a bounce counter that rises on the contacts that actually failed.
+    </p>
+
+    <!-- SCREENSHOT: a mailing showing real bounce counts (Email Marketing → a sent mailing, Bounced stat non-zero) -->
+    <!-- <div class="oe_row oe_spaced"><img class="oe_picture oe_screenshot" src="screenshot_mailing_bounces.png" alt="A mailing showing real bounce counts"/></div> -->
+
+    <!-- SCREENSHOT: a single Mailgun Event form (recipient, event, action taken, matched mailing/contact, raw payload) -->
+    <!-- <div class="oe_row oe_spaced"><img class="oe_picture oe_screenshot" src="screenshot_event_form.png" alt="A single Mailgun event record"/></div> -->
+  </div>
+</section>
+
+<section class="oe_container">
+  <div class="oe_row oe_spaced">
+    <h3 class="oe_slogan">Configuration</h3>
+    <p class="oe_mt32" style="max-width:820px;margin-left:auto;margin-right:auto;">
+      Everything lives under <b>Settings &rarr; Mailgun Connector</b>:
+    </p>
+    <div class="oe_span6">
+      <ol>
+        <li>Paste your <b>Webhook Signing Key</b>, <b>Private API Key</b> and <b>Sending Domain</b>
+          (e.g. <code>mg.example.com</code>).</li>
+        <li>Pick the <b>API Base URL</b> for your region &mdash; US (<code>api.mailgun.net</code>) or
+          EU (<code>api.eu.mailgun.net</code>).</li>
+        <li>Copy the generated <b>Webhook URL</b> into <b>Mailgun &rarr; Webhooks</b> for
+          <code>permanent_fail</code>, <code>temporary_fail</code>, <code>complained</code> and
+          <code>unsubscribed</code> (optionally <code>delivered</code> / <code>opened</code> /
+          <code>clicked</code>).</li>
+      </ol>
+    </div>
+    <div class="oe_span6">
+      <ol start="4">
+        <li>Choose which events add to the <b>blacklist</b> &mdash; hard bounce, spam complaint and
+          unsubscribe are independently switchable.</li>
+        <li>Click <b>Sync suppressions now</b> once to backfill history.</li>
+        <li>Optionally enable the <b>Mailgun: sync suppressions</b> scheduled action (ships
+          <b>disabled</b>, so nothing runs until you say so).</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="oe_container oe_dark">
+  <div class="oe_row oe_spaced">
+    <h3 class="oe_slogan">Built to be trusted with your list</h3>
+    <div class="oe_span6">
+      <h4 class="oe_mt32">Secure by default</h4>
+      <p>Every webhook call is verified with an HMAC-SHA256 signature over Mailgun's
+        <code>timestamp&nbsp;+&nbsp;token</code>, compared in constant time. A signed timestamp
+        older than 15 minutes is rejected as a replay. Invalid signatures never reach your data.</p>
+    </div>
+    <div class="oe_span6">
+      <h4 class="oe_mt32">Safe to retry</h4>
+      <p>Events are de-duplicated on Mailgun's event id with a database uniqueness constraint and
+        concurrency-safe ingestion, so retries, races and repeated backfills apply each side effect
+        exactly once. One shared, idempotent code path drives both the webhook and the backfill.</p>
+    </div>
+  </div>
+</section>
+
+<section class="oe_container">
+  <div class="oe_row oe_spaced oe_centered">
+    <h3 class="oe_slogan">Compatibility &amp; support</h3>
+    <p class="oe_mt32">
+      <b>Odoo 17.0 &amp; 19.0</b>, Community &amp; Enterprise &middot; depends on the standard
+      <b>Email Marketing</b> (<code>mass_mailing</code>) module &middot; License <b>OPL-1</b>.
+    </p>
+    <p>
+      A <a href="https://practicalbusinessmachines.com">Practical Business Machines</a> product by
+      Davenport Pacific. Questions? <a href="mailto:support@dvptp.com">support@dvptp.com</a>
+    </p>
   </div>
 </section>
