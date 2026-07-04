@@ -36,7 +36,7 @@ A Davenport Pacific product.
     'website': 'https://dvptp.com',
     'support': 'support@dvptp.com',
     'category': 'Marketing/Email Marketing',
-    'license': 'OPL-1',
+    'license': 'LGPL-3',
     'depends': ['mass_mailing'],
     'data': [
         'security/ir.model.access.csv',
