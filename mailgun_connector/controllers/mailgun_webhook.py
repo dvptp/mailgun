@@ -45,7 +45,17 @@ class MailgunWebhook(http.Controller):
         return request.make_response('OK', status=200)
 
     def _verify(self, signature):
-        key = request.env['ir.config_parameter'].sudo().get_param('mailgun.webhook_signing_key')
+        icp = request.env['ir.config_parameter'].sudo()
+        # Path 1 — one-click setup: a shared secret embedded in the webhook URL we
+        # registered with Mailgun (?t=...). Only Mailgun and this instance know it,
+        # so a matching token authenticates the call. Constant-time compare.
+        secret = icp.get_param('mailgun.webhook_secret')
+        if secret:
+            provided_token = request.httprequest.args.get('t') or ''
+            if provided_token and hmac.compare_digest(provided_token, secret):
+                return True
+        # Path 2 — advanced: verify Mailgun's HMAC signature with the account signing key.
+        key = icp.get_param('mailgun.webhook_signing_key')
         token = signature.get('token') or ''
         timestamp = signature.get('timestamp') or ''
         provided = signature.get('signature') or ''

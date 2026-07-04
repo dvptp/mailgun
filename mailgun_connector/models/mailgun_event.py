@@ -238,6 +238,42 @@ class MailgunEvent(models.Model):
         return action
 
     # ------------------------------------------------------------------
+    # One-click webhook registration (Mailgun Webhooks API)
+    # ------------------------------------------------------------------
+    # Mailgun's own webhook ids — registering these points them at our endpoint.
+    _WEBHOOK_EVENTS = ('permanent_fail', 'temporary_fail', 'complained', 'unsubscribe')
+
+    @api.model
+    def _register_webhooks(self, callback_url):
+        """Create-or-update the Mailgun webhooks so every deliverability event POSTs
+        to ``callback_url``. Uses the private API key. Returns (registered, failed)
+        lists of event ids. Raises PermissionError if Mailgun rejects the key."""
+        api_key = self._get_param('api_key')
+        domain = self._get_param('domain')
+        base = (self._get_param('api_base') or 'https://api.mailgun.net/v3').rstrip('/')
+        if not api_key or not domain:
+            raise ValueError('Mailgun API key and sending domain must be set first.')
+        auth = ('api', api_key)
+        registered, failed = [], []
+        for ev in self._WEBHOOK_EVENTS:
+            try:
+                # PUT updates an existing webhook; a 404 means it doesn't exist yet → POST creates it.
+                resp = requests.put('%s/domains/%s/webhooks/%s' % (base, domain, ev),
+                                    auth=auth, data={'url': callback_url}, timeout=30)
+                if resp.status_code == 404:
+                    resp = requests.post('%s/domains/%s/webhooks' % (base, domain),
+                                         auth=auth, data={'id': ev, 'url': callback_url}, timeout=30)
+                if resp.status_code in (401, 403):
+                    raise PermissionError('Mailgun rejected the API key (HTTP %s).' % resp.status_code)
+                (registered if resp.ok else failed).append(ev)
+            except PermissionError:
+                raise
+            except requests.RequestException as e:
+                _logger.warning('Mailgun webhook %s registration failed: %s', ev, e)
+                failed.append(ev)
+        return registered, failed
+
+    # ------------------------------------------------------------------
     # Suppression backfill (Mailgun Suppressions API)
     # ------------------------------------------------------------------
     @api.model

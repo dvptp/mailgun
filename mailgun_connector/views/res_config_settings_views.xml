@@ -7,12 +7,9 @@
         <field name="arch" type="xml">
             <xpath expr="//form" position="inside">
                 <app string="Mailgun Connector" name="mailgun_connector">
-                    <block title="Mailgun Credentials"
-                           help="From your Mailgun dashboard. The signing key verifies incoming webhooks; the API key is only used for the suppression backfill.">
-                        <setting string="Webhook Signing Key">
-                            <field name="mailgun_webhook_signing_key" password="True"/>
-                        </setting>
-                        <setting string="Private API Key">
+                    <block title="Connect Mailgun"
+                           help="Paste your Mailgun private API key and sending domain, click Save, then Connect. The module registers the webhooks in Mailgun and secures them for you — no signing key, no manual pasting.">
+                        <setting string="Private API Key" help="Mailgun → Settings → API Keys.">
                             <field name="mailgun_api_key" password="True"/>
                         </setting>
                         <setting string="Sending Domain">
@@ -21,9 +18,18 @@
                         <setting string="API Base URL" help="US or EU region endpoint.">
                             <field name="mailgun_api_base"/>
                         </setting>
+                        <setting string="Connect"
+                                 help="Registers permanent_fail / temporary_fail / complained / unsubscribe webhooks pointing at this Odoo.">
+                            <field name="mailgun_connected" widget="boolean_toggle" readonly="1"/>
+                            <button name="action_connect_mailgun" type="object"
+                                    string="Connect Mailgun" class="btn-primary"/>
+                        </setting>
                     </block>
-                    <block title="Webhook Endpoint"
-                           help="Add this URL in Mailgun → Webhooks for the events: permanent_fail, temporary_fail, complained, unsubscribed (optionally delivered / opened / clicked).">
+                    <block title="Advanced — manual setup (optional)"
+                           help="Only if you prefer to verify with Mailgun's HMAC signature instead of one-click Connect: paste the signing key, then add the Webhook URL below in Mailgun → Webhooks (events: permanent_fail, temporary_fail, complained, unsubscribe).">
+                        <setting string="Webhook Signing Key">
+                            <field name="mailgun_webhook_signing_key" password="True"/>
+                        </setting>
                         <setting string="Your Webhook URL">
                             <field name="mailgun_webhook_url" readonly="1"/>
                         </setting>
