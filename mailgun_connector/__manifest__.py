@@ -36,9 +36,7 @@ A Practical Business Machines product.
     'website': 'https://practicalbusinessmachines.com',
     'support': 'support@dvptp.com',
     'category': 'Marketing/Email Marketing',
-    'license': 'OPL-1',
-    'price': 149.00,
-    'currency': 'USD',
+    'license': 'LGPL-3',
     'images': ['static/description/icon.png'],
     'depends': ['mass_mailing'],
     'data': [
